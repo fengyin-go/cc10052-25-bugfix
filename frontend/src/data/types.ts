@@ -5,7 +5,7 @@ export type EntryRow = {
   status: string
   pending: boolean
   abnormal: boolean
-  [field: string]: string | number | boolean
+  [field: string]: any
 }
 
 export type ModuleMeta = {
@@ -27,9 +27,29 @@ export type PageResult = {
   size: number
 }
 
+export type FieldErrors = Record<string, string>
+
 export type ActionResult = {
   ok: boolean
   message: string
+  entry?: EntryRow | null
+  field_errors?: FieldErrors | null
+  data?: Record<string, any> | null
+}
+
+export type VoucherDetail = {
+  voucher?: string
+  受理凭证号?: string
+  batch?: EntryRow
+  adopted_test?: EntryRow | Record<string, any>
+  采用的检验?: EntryRow | Record<string, any>
+  current_test?: EntryRow | null
+  来源检验?: EntryRow | null
+  source_test?: EntryRow | null
+  factors?: Record<string, any>[]
+  因子明细?: Record<string, any>[]
+  explanation?: string
+  [key: string]: any
 }
 
 export type OverviewResult = {

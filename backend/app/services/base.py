@@ -71,6 +71,39 @@ class BaseModuleService:
         entry["abnormal"] = action in self.NEGATIVE_ACTIONS
         return entry, f"{self.ENTITY}已{action}"
 
+    def handle_action(self, entry_id: int, payload: Any) -> dict[str, Any]:
+        """动作接口的统一领域入口，返回可直接序列化的 ActionResult 字典。
+
+        默认实现保持历史的二元 run_action 契约；需要字段级校验或随动作提交
+        更正内容的模块可以覆盖本方法。
+        """
+        action = str(getattr(payload, "action", "") or "").strip()
+        entry, message = self.run_action(entry_id, action)
+        return {"ok": entry is not None, "message": message, "entry": entry}
+
+    def update_entry(
+        self, entry_id: int, values: dict[str, Any]
+    ) -> tuple[dict[str, Any] | None, list[str]]:
+        """更正/修订已登记记录。默认只更新模块声明的列表字段。"""
+        entry = store.find(self.MODULE, entry_id)
+        if entry is None:
+            return None, []
+        for field in self.LIST_FIELDS:
+            if field in values:
+                entry[field] = values.get(field)
+        return entry, []
+
+    def handle_create(self, values: dict[str, Any], remark: str | None = None) -> dict[str, Any]:
+        """登记动作的统一领域入口，返回 ActionResult 形状的字典。"""
+        entry, missing = self.create_entry(values)
+        if missing:
+            return {
+                "ok": False,
+                "message": f"缺少必填字段：{'、'.join(missing)}",
+                "entry": None,
+            }
+        return {"ok": True, "message": f"{self.ENTITY}已登记", "entry": entry}
+
     def domain_snapshot(self) -> dict[str, Any]:
         """输出模块级数据质量快照，供跨模块消费和题位源码锚点使用。"""
         rows = store.rows(self.MODULE)
